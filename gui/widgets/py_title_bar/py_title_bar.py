@@ -96,6 +96,7 @@ class PyTitleBar(QWidget):
         self._title_size = title_size
         self._text_foreground = text_foreground
         self._is_custom_title_bar = is_custom_title_bar
+        self._system_move = False
 
         # SETUP UI
         self.setup_ui()
@@ -111,6 +112,9 @@ class PyTitleBar(QWidget):
         # MOVE WINDOW / MAXIMIZE / RESTORE
         # ///////////////////////////////////////////////////////////////
         def moveWindow(event):
+            if self._system_move:
+                event.accept()
+                return
             # IF MAXIMIZED CHANGE TO NORMAL
             if parent.isMaximized():
                 self.maximize_restore()
@@ -124,13 +128,46 @@ class PyTitleBar(QWidget):
                 parent.dragPos = event.globalPos()
                 event.accept()
 
+        def pressWindow(event):
+            if event.button() == Qt.LeftButton:
+                parent.dragPos = event.globalPos()
+                self._system_move = False
+                window_handle = parent.windowHandle()
+                if window_handle and hasattr(window_handle, "startSystemMove"):
+                    if window_handle.startSystemMove():
+                        self._system_move = True
+                        event.accept()
+                        return
+                event.accept()
+
+        def releaseWindow(event):
+            if event.button() == Qt.LeftButton:
+                self._system_move = False
+                event.accept()
+
         # MOVE APP WIDGETS
         if is_custom_title_bar:
+            self.mousePressEvent = pressWindow
+            self.mouseMoveEvent = moveWindow
+            self.mouseReleaseEvent = releaseWindow
+            self.bg.mousePressEvent = pressWindow
+            self.bg.mouseMoveEvent = moveWindow
+            self.bg.mouseReleaseEvent = releaseWindow
             self.top_logo.mouseMoveEvent = moveWindow
+            self.top_logo.mousePressEvent = pressWindow
+            self.top_logo.mouseReleaseEvent = releaseWindow
             self.div_1.mouseMoveEvent = moveWindow
+            self.div_1.mousePressEvent = pressWindow
+            self.div_1.mouseReleaseEvent = releaseWindow
             self.title_label.mouseMoveEvent = moveWindow
+            self.title_label.mousePressEvent = pressWindow
+            self.title_label.mouseReleaseEvent = releaseWindow
             self.div_2.mouseMoveEvent = moveWindow
+            self.div_2.mousePressEvent = pressWindow
+            self.div_2.mouseReleaseEvent = releaseWindow
             self.div_3.mouseMoveEvent = moveWindow
+            self.div_3.mousePressEvent = pressWindow
+            self.div_3.mouseReleaseEvent = releaseWindow
 
         # MAXIMIZE / RESTORE
         if is_custom_title_bar:
